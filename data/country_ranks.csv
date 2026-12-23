@@ -1,0 +1,30 @@
+country,records,euros,largest,records_rank,euros_rank,shown
+Austria,10,18070950,18000000,14,5,True
+Belgium,20,836999,600000,7,12,True
+Bulgaria,21,3238850,2600000,6,9,True
+Croatia,1,0,0,27,29,False
+Cyprus,11,143000,70000,13,21,False
+Czech Republic,13,32175,10000,10,24,False
+Denmark,8,563150,200850,16,16,False
+Estonia,2,548,500,24,28,False
+Finland,5,307500,200000,20,19,False
+France,10,54409000,50000000,14,3,True
+Germany,30,59651633,32258708,5,2,True
+Greece,12,765000,200000,12,13,False
+Hungary,36,633154,288000,3,15,True
+Iceland,2,29600,20600,24,25,False
+Ireland,4,562500,450000,21,17,False
+Isle of Man,1,13000,13000,27,26,False
+Italy,33,69692601,27800000,4,1,True
+Latvia,4,178250,150000,21,20,False
+Lithuania,2,76500,61500,24,23,False
+Malta,1,5000,5000,27,27,False
+Netherlands,6,3490000,900000,19,8,False
+Norway,13,1340800,283000,10,11,False
+Poland,14,1684178,644780,9,10,False
+Portugal,4,424000,400000,21,18,False
+Romania,45,652150,150000,2,14,True
+Slovakia,7,90000,50000,18,22,False
+Spain,171,9552610,5000000,1,7,True
+Sweden,16,14088630,7000000,8,6,True
+United Kingdom,8,44541000,22046000,16,4,True

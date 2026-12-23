@@ -1,0 +1,345 @@
+<!doctype html>
+<notebook theme="air">
+  <title>Frequency vs The value of GDPR fines</title>
+  <script id="1" type="text/markdown">
+    # Frequency vs The value of GDPR fines
+  </script>
+  <script id="2" type="text/x-tsx" pinned="">
+    // GDPR fines | Ethan Lo & Tommy Xu
+    // Chart structure adapted from https://observablehq.com/@d3/slope-chart
+
+    const rows = await FileAttachment("country_ranks.csv").csv({ typed: true });
+
+    function gdprChart(rows) {
+      // Chart, size, colors, scale
+      const w = 970, h = 478;
+      const m = {top: 65, right: 107, bottom: 35, left: 107};
+      const colors = {
+        Austria: "#D21C3C", Belgium: "#23252B", Bulgaria: "#00766E",
+        France: "#284BC0", Germany: "#8E2620", Hungary: "#48663D",
+        Italy: "#00763B", Romania: "#905900", Spain: "#B33C00",
+        Sweden: "#006B96", "United Kingdom": "#152C63"
+      };
+      const leaders = ["Spain", "Italy", "United Kingdom"];
+      const headings = ["Number of fines", "Total amount", "Average per fine"];
+      const x = d3.scalePoint(headings, [m.left, w - m.right]);
+      const [left, center, right] = headings.map(x);
+      const gap = 103;
+
+    // Layout + controls
+      const root = d3.create("div").attr("class", "gdpr-slope");
+      root.html(`
+        <style>
+          .gdpr-slope { background:white; color:#16334b; padding:12px; font:15px system-ui,sans-serif }
+          .gdpr-slope .title { font:bold 28px Georgia,serif }
+          .gdpr-slope p { margin:6px 0 15px }
+          .gdpr-slope .controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px }
+          .gdpr-slope input { flex:1; accent-color:#006a63 }
+          .gdpr-slope span { font-variant-numeric:tabular-nums }
+          .gdpr-slope button, .gdpr-slope select {
+            font:inherit; padding:7px 10px; border:1px solid #c5d4df; border-radius:6px;
+            color:#183850; background:#f4f7fa; cursor:pointer
+          }
+          .gdpr-slope .play { background:#006863; color:white; min-width:82px }
+          .gdpr-slope .country { cursor:pointer }
+        </style>
+        <div class="title">Who leads in GDPR fines?</div>
+        <p>Follow 11 countries across three rankings of the same 510 fines.</p>
+        <div class="controls">
+          <div class="buttons" style="display:contents"></div>
+          <input type="range" min="0" max="2700" aria-label="Animation progress">
+          <span></span>
+          <select class="speed" aria-label="Playback speed">
+            <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option><option value="2">2×</option>
+          </select>
+          <select class="menu" aria-label="Follow a country"></select>
+        </div>
+      `);
+
+      // ---- data: rank all 29 countries before keeping the 11 shown ----
+      const all = [];
+      for (const row of rows) {
+        const d = Object.assign({}, row);
+        d.mean = d.euros / d.records;
+        all.push(d);
+      }
+      const data = all.filter(d => String(d.shown).toLowerCase() === "true");
+      const y = d3.scaleLinear([1, data.length], [m.top, h - m.bottom]);
+
+      function money(n) {
+        if (n >= 1000000) return "€" + (n / 1000000).toFixed(2) + "M";
+        return "€" + Math.round(n / 1000) + "k";
+      }
+      const euros = n => "€" + Math.round(n).toLocaleString("en-US");
+
+      for (const d of data) {
+        let rank = 1;
+        for (const other of all) {
+          if (other.mean > d.mean) rank++;
+        }
+        d.ranks = [d.records_rank, d.euros_rank, rank];
+        d.values = [d.records, money(d.euros), money(d.mean)];
+        d.name = d.country === "United Kingdom" ? "UK" : d.country;
+        d.info = `${d.country}  ·  ${d.records} fines  ·  ${euros(d.euros)} total  ·  ${euros(d.mean)} average`;
+        d.y = [];
+      }
+
+    // Space the visible rows evenly
+      for (let i = 0; i < headings.length; i++) {
+        const sorted = data.slice().sort((a, b) => a.ranks[i] - b.ranks[i]);
+        sorted.forEach((d, index) => d.y[i] = y(index + 1));
+      }
+
+      const svg = d3.create("svg")
+          .attr("viewBox", [0, 0, w, h])
+          .attr("width", w).attr("height", h)
+          .attr("style", "max-width:100%; height:auto; display:block")
+          .attr("font-family", "system-ui, sans-serif").attr("font-size", 14);
+      root.node().appendChild(svg.node());
+
+    // Footer
+      root.append("small").style("display", "block").text(
+        "Click on a country to follow its rankings"
+      );
+
+      const header = svg.append("g").attr("transform", "translate(0,36)")
+          .attr("font-size", 14).attr("font-weight", 750).attr("font-family", "inherit");
+
+      function drawAxes() {
+        const axis = d3.axisTop(x).tickSize(0).tickPadding(10)
+            .tickFormat((name, i) => `0${i + 1}   ${name.toUpperCase()}`);
+        header.call(axis).attr("font-size", 14).attr("font-family", "inherit");
+        header.select(".domain").remove();
+      }
+
+     //Pair of lines for the countrys
+      const color = d => colors[d.country];
+
+      function countryLayer() {
+        return svg.append("g").selectAll("g")
+            .data(data, d => d.country) // the key keeps each mark tied to one country
+            .join("g").attr("class", "country").attr("fill", color);
+      }
+
+      const trails = countryLayer().attr("fill", "none")
+          .attr("stroke", color).attr("stroke-linecap", "round");
+      const line = d3.line();
+
+      function drawLine(i) {
+        const start = x(headings[i]) + gap;
+        const end = x(headings[i + 1]) - gap;
+        return trails.append("path")
+            .attr("d", d => line([[start, d.y[i]], [end, d.y[i + 1]]]))
+            .attr("pathLength", 1).attr("stroke-dasharray", "1 1");
+      }
+      const firstLine = drawLine(0);
+      const secondLine = drawLine(1);
+
+    //labels, moving points, and hover txt
+      const labels = [];
+      for (let i = 0; i < headings.length; i++) {
+        const label = countryLayer().attr("transform", d => `translate(${x(headings[i])},${d.y[i]})`);
+        label.append("title").text(d => d.info);
+        label.append("rect").attr("x", -100).attr("y", -16).attr("width", 200)
+            .attr("height", 32).attr("rx", 5)
+            .attr("fill", d => leaders.includes(d.country) ? "#eff4f7" : "#fff");
+        label.append("text").attr("x", -93).attr("dy", "0.35em").attr("font-weight", 650)
+            .text(d => `#${d.ranks[i]}  ${d.name}`);
+        label.append("text").attr("x", 93).attr("dy", "0.35em").attr("text-anchor", "end")
+            .text(d => d.values[i]);
+        labels.push(label);
+      }
+
+      const dots = countryLayer();
+      dots.append("title").text(d => d.info);
+      const circles = dots.append("circle").attr("stroke", "white").attr("stroke-width", 2);
+      const tags = dots.append("text").attr("text-anchor", "middle").attr("y", -12)
+          .attr("paint-order", "stroke").attr("stroke", "white").attr("stroke-width", 5)
+          .attr("font-weight", 750).text(d => d.country);
+
+
+
+    // 0 to 1 draws the first line, 1 to 2 crosses the middle, 2 to 3 draws the second line.
+    //The last 6 seconds return.
+
+      function progressAt(seconds) {
+        if (seconds < 4) return 0;
+        if (seconds < 10) return (seconds - 4) / 6;
+        if (seconds < 11) return 1;
+        if (seconds < 14) return 1 + (seconds - 11) / 3;
+        if (seconds < 20) return 2 + (seconds - 14) / 6;
+        if (seconds < 21) return 3;
+        return (27 - seconds) / 2;
+      }
+
+      const dotX = d3.scaleLinear().domain([0, 1, 2, 3])
+        .range([left + gap, center - gap, center + gap, right - gap]);
+
+      let time = 0;
+      let playing = false;
+      let selected = null;
+      let highlight = "Spain";
+
+      const limit = n => Math.max(0, Math.min(1, n));
+      const active = d => d.country === highlight;
+      const opacity = d => selected && !active(d) ? 0.2 : 1;
+
+      function drawPoints(p, first, second) {
+        const crossing = p > 1 && p < 2;
+        const moving = (first > 0.04 && first < 0.96) || (second > 0.04 && second < 0.96);
+
+        function dotY(d) {
+          if (p <= 1) return d.y[0] + first * (d.y[1] - d.y[0]);
+          if (p <= 2) return d.y[1] + 14 * Math.sin((p - 1) * Math.PI);
+          return d.y[1] + second * (d.y[2] - d.y[1]);
+        }
+
+        dots.attr("transform", d => `translate(${dotX(p)},${dotY(d)})`);
+        circles.attr("r", d => {
+          if (crossing) return 3.5;
+          return active(d) ? 8.5 : 5;
+        });
+        tags.attr("opacity", d => moving && active(d) ? 1 : 0);
+        firstLine.attr("stroke-dashoffset", 1 - first);
+        secondLine.attr("stroke-dashoffset", 1 - second);
+        trails.attr("stroke-width", d => {
+          if (active(d)) return 4;
+          return leaders.includes(d.country) ? 2.5 : 1.5;
+        });
+        for (const layer of [trails, dots]) {
+          layer.attr("opacity", opacity);
+          layer.filter(active).raise();
+        }
+      }
+
+      function drawLabels(p, first, second) {
+        let column = 0;
+        if (p >= 0.5) column = 1;
+        if (p >= 2.5) column = 2;
+        header.selectAll(".tick text").attr("fill", (_, i) => i === column ? "#006863" : "#5a7186");
+
+    // Reveal each column in the last 10%
+        const reveal = [1, limit((first - 0.9) * 10), limit((second - 0.9) * 10)];
+        for (let i = 0; i < labels.length; i++) {
+          labels[i].attr("opacity", d => reveal[i] * opacity(d))
+              .attr("pointer-events", reveal[i] < 0.5 ? "none" : "auto");
+        }
+      }
+
+
+      function draw(seconds) {
+        time = seconds;
+        // Follow the three leaders
+        highlight = "Spain";
+        if (time >= 4) highlight = "Italy";
+        if (time >= 14) highlight = "United Kingdom";
+        if (selected) highlight = selected.country;
+
+        const p = progressAt(time);
+        const first = limit(p);
+        const second = limit(p - 2);
+        drawPoints(p, first, second);
+        drawLabels(p, first, second);
+        updateControls();
+      }
+
+    //Controller
+
+      const slider = root.select("input");
+      const speed = root.select(".speed");
+      const menu = root.select(".menu");
+      const buttons = root.select(".buttons").selectAll("button")
+        .data(["Play", "Reset"])
+        .join("button")
+        .attr("type", "button")
+        .attr("class", action => action.toLowerCase())
+        .text(action => action);
+
+      function updateControls() {
+        slider.property("value", Math.round(time * 100));
+        root.select("span").text(Math.floor(time) + " / 27 s");
+
+        let text = "Play";
+        if (time > 0) text = "Resume";
+        if (time >= 27) text = "Replay";
+        if (playing) text = "Pause";
+        root.select(".play").text(text);
+      }
+
+      function pause(seconds) {
+        svg.interrupt();
+        playing = false;
+        draw(seconds);
+      }
+
+      function start() {
+        if (time >= 27) time = 0;
+        playing = true;
+        draw(time);
+
+        const startTime = time;
+        const remaining = 27 - startTime;
+        const playbackSpeed = Number(speed.property("value"));
+
+        // D3 moves the fraction from 0 to 1 as the remaining time passes.
+        function nextFrame(fraction) {
+          draw(startTime + remaining * fraction);
+        }
+
+        svg.transition()
+          .duration(remaining * 1000 / playbackSpeed)
+          .ease(d3.easeLinear)
+          .tween("layout", function() { return nextFrame; })
+          .on("end", function() { pause(27); });
+      }
+
+      buttons.on("click", function(event, action) {
+        d3.select(this).interrupt()
+          .style("background-color", "#23649b").style("color", "white")
+          .transition().duration(500)
+          .style("background-color", null).style("color", null);
+
+        if (action === "Reset") pause(0);
+        else if (playing) pause(time);
+        else start();
+      });
+
+      slider.on("input", function() {
+        const seconds = Number(slider.property("value")) / 100;
+        pause(seconds);
+      });
+
+      speed.on("change", function() {
+        if (playing) start();
+      });
+
+      menu.append("option").text("Auto highlight");
+      for (const d of data) menu.append("option").text(d.country);
+
+      function choose(name) {
+        selected = data.find(d => d.country === name);
+        menu.property("value", selected ? name : "Auto highlight");
+        draw(time);
+      }
+      menu.on("change", () => choose(menu.property("value")));
+      svg.selectAll(".country").on("click", (event, d) => {
+        if (selected && selected.country === d.country) choose("Auto highlight");
+        else choose(d.country);
+      });
+
+      drawAxes();
+      draw(0);
+      return root.node();
+    }
+
+    display(gdprChart(rows));
+  </script>
+  <script id="3" type="text/markdown" pinned="">
+    ### Data
+
+    **Dataset:** [GDPR Fines 2018–2020](https://www.kaggle.com/datasets/andreibuliga1/gdpr-fines-20182020-updated-23012021)
+
+    **Visualization adapted from:** [D3 Slope Chart](https://observablehq.com/@d3/slope-chart)
+  </script>
+</notebook>
