@@ -11,4 +11,4 @@ From 2018 to 2020, Spain recorded the most GDPR fines and Italy had the highest 
 
 To see the animation and code offline, download [this HTML file](observable/GDPR_With_Code.html) and open it in Chrome.
 
-To run the notebook, download [the Kaggle dataset](https://www.kaggle.com/datasets/andreibuliga1/gdpr-fines-20182020-updated-23012021), put `all_fines.csv` in `data/`, and run all cells with pandas and Altair installed.
+To run the notebook, download [the Kaggle dataset](https://www.kaggle.com/datasets/andreibuliga1/gdpr-fines-20182020-updated-23012021), put `all_fines.csv` in `data/`
