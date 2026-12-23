@@ -5,7 +5,7 @@ Ethan Lo and Tommy Xu
 From 2018 to 2020, Spain recorded the most GDPR fines and Italy had the highest total, while the UK ranked 16th by number of fines but first by average fine.
 
 - [Observable animation](https://observablehq.com/d/59f95bc711a56296)
-- Presentation video (link coming soon)
+- [Presentation Video](https://youtu.be/PBoU2mKRHw4)
 - [Project report](REPORT.md)
 - [Static chart and data preparation](altair/ALTAIRCHART.ipynb)
 
