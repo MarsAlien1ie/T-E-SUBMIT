@@ -67,3 +67,10 @@ We also cannot be confident that every zero represents a zero-euro penalty. When
 Lastly, the dots travel through positions that do not have a measured value. The UK and France lines, for instance, pass one another, but the crossing does not represent a specific date or time interval. Their order changes because we switch from total fines to average fines.
 
 A follow-up could be to ask viewers to identify which countries the UK passes, then separately ask them to compare two amounts. Testing those tasks with both charts would help us determine when animation is more effective than a static visualization.
+
+## References
+
+- [D3 Slope Chart](https://observablehq.com/@d3/slope-chart)
+- [D3 Mobile Patent Suits](https://observablehq.com/@d3/mobile-patent-suits)
+- [D3 Bar Chart Transitions](https://observablehq.com/@d3/sortable-bar-chart)
+
